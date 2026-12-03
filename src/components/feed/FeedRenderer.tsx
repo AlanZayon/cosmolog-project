@@ -3,6 +3,7 @@
 import StoryFeedCard from '@/components/feed/StoryFeedCard';
 import ArcFeedCard from '@/components/feed/ArcFeedCard';
 import UniverseFeedCard from '@/components/feed/UniverseFeedCard';
+import LoreEntryFeedCard from '@/components/feed/LoreEntryFeedCard';
 import { useFeedExploration } from '@/components/feed/FeedExplorationContext';
 import type { FeedItem } from '@/lib/feed';
 
@@ -29,6 +30,10 @@ export default function FeedRenderer({ items }: FeedRendererProps) {
               onToggle={() => setExpandedArcId(expandedArcId === item.id ? null : item.id)}
             />
           );
+        }
+
+        if (item.type === 'lore_entry') {
+          return <LoreEntryFeedCard key={`${item.type}-${item.id}`} entry={item.payload} />;
         }
 
         return <UniverseFeedCard key={`${item.type}-${item.id}`} universe={item.payload} />;

@@ -1779,6 +1779,12 @@ const translations = {
     ja: '全ページで読む',
     es: 'Abrir página completa',
   },
+  'feed.openLoreEntry': {
+    pt: 'Abrir entrada {{title}}',
+    en: 'Open entry {{title}}',
+    ja: 'エントリ「{{title}}」を開く',
+    es: 'Abrir entrada {{title}}',
+  },
 
   // Chapter page
   'chapter.backToStory': { pt: '← Voltar à história', en: '← Back to story', ja: '← ストーリーに戻る', es: '← Volver a la historia' },
