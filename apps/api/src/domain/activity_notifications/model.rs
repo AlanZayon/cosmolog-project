@@ -9,6 +9,7 @@ pub const KIND_COMMENT_LIKED: &str = "comment_liked";
 pub const KIND_PROFILE_ALERT_ACTIVATED: &str = "profile_alert_activated";
 pub const KIND_UNIVERSE_ALERT_ACTIVATED: &str = "universe_alert_activated";
 pub const KIND_COLLECTION_SAVED: &str = "collection_saved";
+pub const KIND_LORE_ENTRY_LIKED: &str = "lore_entry_liked";
 
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct ActivityNotification {
@@ -20,6 +21,7 @@ pub struct ActivityNotification {
     pub comment_id: Option<Uuid>,
     pub universe_id: Option<Uuid>,
     pub collection_id: Option<Uuid>,
+    pub lore_entry_id: Option<Uuid>,
     pub read_at: Option<OffsetDateTime>,
     pub clicked_at: Option<OffsetDateTime>,
     pub created_at: OffsetDateTime,
@@ -42,6 +44,8 @@ pub struct ActivityNotificationListRow {
     pub universe_title: Option<String>,
     pub collection_id: Option<Uuid>,
     pub collection_name: Option<String>,
+    pub lore_entry_id: Option<Uuid>,
+    pub lore_entry_title: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -61,6 +65,8 @@ pub struct ActivityNotificationListItem {
     pub universe_title: Option<String>,
     pub collection_id: Option<Uuid>,
     pub collection_name: Option<String>,
+    pub lore_entry_id: Option<Uuid>,
+    pub lore_entry_title: Option<String>,
 }
 
 impl From<ActivityNotificationListRow> for ActivityNotificationListItem {
@@ -81,6 +87,8 @@ impl From<ActivityNotificationListRow> for ActivityNotificationListItem {
             universe_title: row.universe_title,
             collection_id: row.collection_id,
             collection_name: row.collection_name,
+            lore_entry_id: row.lore_entry_id,
+            lore_entry_title: row.lore_entry_title,
         }
     }
 }

@@ -53,6 +53,26 @@ pub async fn ensure_schema(pool: &PgPool) {
     apply_schema_patches(pool).await;
     apply_feed_function(pool).await;
     apply_codex_schema(pool).await;
+    apply_lore_entry_likes(pool).await;
+    apply_lore_aviso_schema(pool).await;
+}
+
+async fn apply_lore_entry_likes(pool: &PgPool) {
+    let sql = include_str!("../../migrations/20261203213000_lore_entry_likes.sql");
+    sqlx::raw_sql(sql)
+        .execute(pool)
+        .await
+        .expect("apply lore entry likes");
+}
+
+/// Avisos for published feedable lore. Applied after `lore_entries` exists so the FK can land
+/// on databases created before this column (CREATE TABLE IF NOT EXISTS does not alter).
+async fn apply_lore_aviso_schema(pool: &PgPool) {
+    let sql = include_str!("../../migrations/20261203221000_notifications_lore_entry_avisos.sql");
+    sqlx::raw_sql(sql)
+        .execute(pool)
+        .await
+        .expect("apply lore entry aviso schema");
 }
 
 async fn apply_codex_schema(pool: &PgPool) {
@@ -95,6 +115,12 @@ async fn apply_feed_function(pool: &PgPool) {
         .execute(pool)
         .await
         .expect("apply get_feed function");
+
+    let lore_sql = include_str!("../../migrations/20261203204500_feed_lore_entry_candidates.sql");
+    sqlx::raw_sql(lore_sql)
+        .execute(pool)
+        .await
+        .expect("apply lore_entry feed candidates");
 }
 
 /// ALTERs for databases created before newer columns/tables (CREATE IF NOT EXISTS skips existing tables).
@@ -138,7 +164,7 @@ async fn apply_schema_patches(pool: &PgPool) {
            ON CONFLICT (key) DO NOTHING"#,
         r#"CREATE TABLE IF NOT EXISTS public.feed_deliveries (
             user_id UUID NOT NULL,
-            item_type TEXT NOT NULL CHECK (item_type IN ('story', 'arc', 'universe')),
+            item_type TEXT NOT NULL CHECK (item_type IN ('story', 'arc', 'universe', 'lore_entry')),
             item_id UUID NOT NULL,
             delivery_count INTEGER NOT NULL DEFAULT 1,
             first_delivered_at TIMESTAMPTZ NOT NULL DEFAULT now(),

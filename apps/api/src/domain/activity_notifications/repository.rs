@@ -6,7 +6,8 @@ use super::model::{
     ActivityNotificationListItem, ActivityNotificationListRow,
     MarkActivityNotificationReadResponse, MarkAllActivityNotificationsReadResponse,
     KIND_COLLECTION_SAVED, KIND_COMMENT_LIKED, KIND_COMMENT_MENTION, KIND_COMMENT_REPLY,
-    KIND_PROFILE_ALERT_ACTIVATED, KIND_STORY_COMMENT, KIND_UNIVERSE_ALERT_ACTIVATED,
+    KIND_LORE_ENTRY_LIKED, KIND_PROFILE_ALERT_ACTIVATED, KIND_STORY_COMMENT,
+    KIND_UNIVERSE_ALERT_ACTIVATED,
 };
 
 const DEFAULT_LIST_LIMIT: i32 = 30;
@@ -161,6 +162,39 @@ pub async fn insert_universe_alert_activated(
     .await
 }
 
+pub async fn insert_lore_entry_liked(
+    pool: &PgPool,
+    recipient_id: Uuid,
+    actor_id: Uuid,
+    lore_entry_id: Uuid,
+    universe_id: Uuid,
+) -> Result<Option<DeliveredActivityNotification>, sqlx::Error> {
+    if recipient_id == actor_id {
+        return Ok(None);
+    }
+    let row: (Uuid,) = sqlx::query_as(
+        r#"
+        INSERT INTO activity_notifications (
+            recipient_id, actor_id, kind, universe_id, lore_entry_id
+        )
+        VALUES ($1, $2, $3, $4, $5)
+        RETURNING id
+        "#,
+    )
+    .bind(recipient_id)
+    .bind(actor_id)
+    .bind(KIND_LORE_ENTRY_LIKED)
+    .bind(universe_id)
+    .bind(lore_entry_id)
+    .fetch_one(pool)
+    .await?;
+
+    Ok(Some(DeliveredActivityNotification {
+        notification_id: row.0,
+        recipient_id,
+    }))
+}
+
 pub async fn insert_collection_saved(
     pool: &PgPool,
     recipient_id: Uuid,
@@ -241,12 +275,15 @@ pub async fn list_for_recipient(
             n.universe_id,
             u.title AS universe_title,
             n.collection_id,
-            c.name AS collection_name
+            c.name AS collection_name,
+            n.lore_entry_id,
+            le.title AS lore_entry_title
         FROM activity_notifications n
         INNER JOIN profiles ap ON ap.user_id = n.actor_id
         LEFT JOIN stories s ON s.id = n.story_id
         LEFT JOIN universes u ON u.id = n.universe_id
         LEFT JOIN library_collections c ON c.id = n.collection_id
+        LEFT JOIN lore_entries le ON le.id = n.lore_entry_id
         WHERE n.recipient_id = $1
         ORDER BY n.created_at DESC
         LIMIT $2

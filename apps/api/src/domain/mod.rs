@@ -13,6 +13,7 @@ pub mod follows;
 pub mod library;
 pub mod likes;
 pub mod limits;
+pub mod lore_entry_likes;
 pub mod notifications;
 pub mod outbox;
 pub mod profiles;

@@ -250,24 +250,37 @@ pub struct DeliveredNotification {
     pub recipient_id: Uuid,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub enum NotificationSubject {
+    NewStory(Uuid),
+    NewLoreEntry(Uuid),
+}
+
 pub async fn deliver_notification(
     pool: &PgPool,
     subscription: &NotificationSubscription,
-    story_id: Uuid,
+    subject: NotificationSubject,
     threshold: i32,
 ) -> Result<DeliveredNotification, sqlx::Error> {
+    let (story_id, lore_entry_id, kind) = match subject {
+        NotificationSubject::NewStory(id) => (Some(id), None, "new_story"),
+        NotificationSubject::NewLoreEntry(id) => (None, Some(id), "new_lore_entry"),
+    };
+
     let mut tx = pool.begin().await?;
 
     let inserted = sqlx::query_as::<_, (Uuid,)>(
         r#"
-        INSERT INTO notifications (recipient_id, subscription_id, story_id, kind)
-        VALUES ($1, $2, $3, 'new_story')
+        INSERT INTO notifications (recipient_id, subscription_id, story_id, lore_entry_id, kind)
+        VALUES ($1, $2, $3, $4, $5)
         RETURNING id
         "#,
     )
     .bind(subscription.subscriber_id)
     .bind(subscription.id)
     .bind(story_id)
+    .bind(lore_entry_id)
+    .bind(kind)
     .fetch_one(&mut *tx)
     .await?;
 
@@ -353,6 +366,8 @@ pub async fn list_for_recipient(
             n.kind,
             n.story_id,
             s.title AS story_title,
+            n.lore_entry_id,
+            le.title AS lore_entry_title,
             n.read_at,
             n.clicked_at,
             n.created_at,
@@ -364,7 +379,8 @@ pub async fn list_for_recipient(
             u.title AS universe_title
         FROM notifications n
         INNER JOIN notification_subscriptions sub ON sub.id = n.subscription_id
-        INNER JOIN stories s ON s.id = n.story_id
+        LEFT JOIN stories s ON s.id = n.story_id
+        LEFT JOIN lore_entries le ON le.id = n.lore_entry_id
         INNER JOIN profiles p ON p.user_id = sub.target_user_id
         LEFT JOIN universes u ON u.id = sub.universe_id
         WHERE n.recipient_id = $1
@@ -396,7 +412,7 @@ pub async fn find_notification_for_recipient(
 ) -> Result<Option<Notification>, sqlx::Error> {
     sqlx::query_as::<_, Notification>(
         r#"
-        SELECT id, recipient_id, subscription_id, story_id, kind, read_at, clicked_at, created_at
+        SELECT id, recipient_id, subscription_id, story_id, lore_entry_id, kind, read_at, clicked_at, created_at
         FROM notifications
         WHERE id = $1 AND recipient_id = $2
         "#,
