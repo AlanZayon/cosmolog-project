@@ -1,5 +1,5 @@
 "use client";
 
-import CreateStoryPage from "@/page-components/CreateStoryPage";
+import PublicationCategoryPage from "@/page-components/PublicationCategoryPage";
 
-export default CreateStoryPage;
+export default PublicationCategoryPage;

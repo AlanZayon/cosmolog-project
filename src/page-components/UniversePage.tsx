@@ -711,7 +711,7 @@ export default function UniversePage({
             <h2 className="text-lg font-semibold leading-snug">{t('universe.stories')}</h2>
             {isOwner && !embedExploration && (
               <Button asChild size="sm" className="max-sm:h-11 max-sm:w-full max-sm:flex-initial max-sm:justify-center max-sm:touch-manipulation gradient-warm text-primary-foreground sm:shrink-0">
-                <Link href={`/universe/${id}/create-story`} className="inline-flex items-center justify-center gap-1">
+                <Link href={`/universe/${id}/create`} className="inline-flex items-center justify-center gap-1">
                   <Plus className="h-4 w-4 shrink-0" aria-hidden /> {t('universe.newStory')}
                 </Link>
               </Button>
@@ -746,7 +746,7 @@ export default function UniversePage({
               <p className="text-muted-foreground">{t('universe.noStories')}</p>
               {isOwner && !embedExploration && (
                 <Button asChild className="mt-4 gradient-warm text-primary-foreground max-sm:mx-auto max-sm:h-11 max-sm:w-full max-sm:max-w-sm max-sm:touch-manipulation">
-                  <Link href={`/universe/${id}/create-story`}>{t('universe.createFirst')}</Link>
+                  <Link href={`/universe/${id}/create`}>{t('universe.createFirst')}</Link>
                 </Button>
               )}
             </div>

@@ -1,6 +1,8 @@
+'use client';
+
 import { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/hooks/useLanguage';
 import {
@@ -19,7 +21,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Header from '@/components/Header';
 import { useToast } from '@/hooks/use-toast';
-import { ImagePlus, X, BookOpen, FileText, Image, Plus, ChevronUp, ChevronDown } from 'lucide-react';
+import { ImagePlus, X, Plus, ChevronUp, ChevronDown } from 'lucide-react';
 import CharacterMeter from '@/components/CharacterMeter';
 import TagInput from '@/components/TagInput';
 import ComicPageUploader from '@/components/ComicPageUploader';
@@ -43,32 +45,36 @@ import {
   type CreateStoryType,
   type DraftChapter,
 } from '@/components/create/createStoryDraft';
+import { isStoryType, publicationPickerPath } from '@/lib/publication/categories';
 
 type StoryType = CreateStoryType;
 type Universe = Tables<'universes'>;
 type Arc = Tables<'arcs'>;
 type CreateStep = 'meta' | 'content';
 
-const STORY_TYPES: { value: StoryType; labelKey: TranslationKey; descKey: TranslationKey; icon: React.ReactNode }[] = [
-  { value: 'short_story', labelKey: 'typeLabel.short_story', descKey: 'typeDesc.short_story', icon: <FileText className="h-5 w-5" /> },
-  { value: 'chapters', labelKey: 'typeLabel.chapters', descKey: 'typeDesc.chapters', icon: <BookOpen className="h-5 w-5" /> },
-  { value: 'comic', labelKey: 'typeLabel.comic', descKey: 'typeDesc.comic', icon: <Image className="h-5 w-5" /> },
-];
+const STORY_TYPE_LABEL: Record<StoryType, TranslationKey> = {
+  short_story: 'typeLabel.short_story',
+  chapters: 'typeLabel.chapters',
+  comic: 'typeLabel.comic',
+};
 
 export default function CreateStoryPage() {
   const { user, profile, loading: authLoading } = useAuth();
   const { t } = useLanguage();
   const params = useParams<{ id?: string }>();
   const universeId = params.id;
+  const searchParams = useSearchParams();
+  const typeParam = searchParams.get('type') ?? '';
+  const routedType: StoryType | null = isStoryType(typeParam) ? typeParam : null;
   const router = useRouter();
   const { toast } = useToast();
-  const [storyType, setStoryType] = useState<StoryType | null>(null);
+  const pickerHref = publicationPickerPath(universeId);
+  const storyType = routedType;
   const [step, setStep] = useState<CreateStep>('meta');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-  const [loadingRelations, setLoadingRelations] = useState(true);
   const [universes, setUniverses] = useState<Universe[]>([]);
   const [arcs, setArcs] = useState<Arc[]>([]);
   const [selectedUniverseId, setSelectedUniverseId] = useState(universeId || '');
@@ -89,6 +95,11 @@ export default function CreateStoryPage() {
   }, [user, authLoading, router]);
 
   useEffect(() => {
+    if (authLoading || routedType) return;
+    router.replace(pickerHref);
+  }, [authLoading, routedType, router, pickerHref]);
+
+  useEffect(() => {
     if (universeId) setSelectedUniverseId(universeId);
   }, [universeId]);
 
@@ -107,7 +118,6 @@ export default function CreateStoryPage() {
   }, [selectedUniverseId]);
 
   const fetchUniverses = async () => {
-    setLoadingRelations(true);
     try {
       if (!user) {
         throw new Error('Not authenticated');
@@ -121,8 +131,6 @@ export default function CreateStoryPage() {
         description: err instanceof ApiError ? err.message : String(err),
         variant: 'destructive',
       });
-    } finally {
-      setLoadingRelations(false);
     }
   };
 
@@ -458,52 +466,8 @@ export default function CreateStoryPage() {
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <main className="container py-8 max-w-lg animate-fade-in">
-          <div className="mb-6">
-            <Button variant="ghost" size="sm" className="-ml-2 h-9 px-2" asChild>
-              <Link href={backHref}>{t('common.back')}</Link>
-            </Button>
-          </div>
-          <h1 className="text-2xl font-bold font-serif mb-6">{t('createStory.title')}</h1>
-          {loadingRelations ? (
-            <p className="text-muted-foreground mb-4">{t('common.loading')}</p>
-          ) : (
-            <div className="rounded-xl border border-border bg-card p-4 mb-6">
-              <p className="text-sm text-muted-foreground mb-3">{t('createStory.universeOptional')}</p>
-              <label className="text-sm font-medium text-foreground mb-2 block">{t('story.universe')}</label>
-              <select
-                value={selectedUniverseId}
-                onChange={(e) => setSelectedUniverseId(e.target.value)}
-                disabled={!!universeId}
-                className="w-full h-10 rounded-lg border border-input bg-background px-3 text-sm"
-              >
-                <option value="">{t('common.none')}</option>
-                {universes.map((universe) => (
-                  <option key={universe.id} value={universe.id}>{universe.title}</option>
-                ))}
-              </select>
-            </div>
-          )}
-          <p className="text-muted-foreground mb-4">{t('createStory.chooseType')}</p>
-          <div className="grid gap-3">
-            {STORY_TYPES.map(st => (
-              <button
-                key={st.value}
-                onClick={() => {
-                  setStoryType(st.value);
-                  setStep('meta');
-                }}
-                disabled={loadingRelations}
-                className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card hover:border-primary/50 hover:bg-accent transition-colors text-left disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <div className="p-2 rounded-lg bg-primary/10 text-primary">{st.icon}</div>
-                <div>
-                  <p className="font-semibold text-sm">{t(st.labelKey)}</p>
-                  <p className="text-xs text-muted-foreground">{t(st.descKey)}</p>
-                </div>
-              </button>
-            ))}
-          </div>
+        <main className="container py-8 max-w-lg">
+          <p className="text-muted-foreground">{t('common.loading')}</p>
         </main>
       </div>
     );
@@ -516,13 +480,13 @@ export default function CreateStoryPage() {
         <main className="container py-8 max-w-lg animate-fade-in">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
-              <Button variant="ghost" size="sm" className="-ml-2 h-9 shrink-0 px-2" onClick={() => setStoryType(null)}>
-                {t('common.back')}
+              <Button variant="ghost" size="sm" className="-ml-2 h-9 shrink-0 px-2" asChild>
+                <Link href={pickerHref}>{t('common.back')}</Link>
               </Button>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">{t('createStory.stepInfo')}</p>
                 <h1 className="text-2xl font-bold font-serif truncate">
-                  {t(STORY_TYPES.find(st => st.value === storyType)!.labelKey)}
+                  {t(STORY_TYPE_LABEL[storyType])}
                 </h1>
               </div>
             </div>
@@ -627,7 +591,7 @@ export default function CreateStoryPage() {
             <div className="min-w-0">
               <p className="text-xs text-muted-foreground">{t('createStory.stepContent')}</p>
               <h1 className="text-xl font-bold font-serif truncate sm:text-2xl">
-                {title.trim() || t(STORY_TYPES.find(st => st.value === storyType)!.labelKey)}
+                {title.trim() || t(STORY_TYPE_LABEL[storyType])}
               </h1>
             </div>
           </div>
