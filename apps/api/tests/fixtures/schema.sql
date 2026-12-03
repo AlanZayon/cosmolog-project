@@ -231,11 +231,16 @@ CREATE TABLE IF NOT EXISTS public.notifications (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   recipient_id UUID NOT NULL,
   subscription_id UUID NOT NULL REFERENCES public.notification_subscriptions(id) ON DELETE CASCADE,
-  story_id UUID NOT NULL REFERENCES public.stories(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL DEFAULT 'new_story' CHECK (kind = 'new_story'),
+  story_id UUID REFERENCES public.stories(id) ON DELETE CASCADE,
+  lore_entry_id UUID,
+  kind TEXT NOT NULL DEFAULT 'new_story' CHECK (kind IN ('new_story', 'new_lore_entry')),
   read_at TIMESTAMPTZ,
   clicked_at TIMESTAMPTZ,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT notifications_subject_check CHECK (
+    (kind = 'new_story' AND story_id IS NOT NULL AND lore_entry_id IS NULL)
+    OR (kind = 'new_lore_entry' AND lore_entry_id IS NOT NULL AND story_id IS NULL)
+  )
 );
 
 CREATE INDEX IF NOT EXISTS idx_notifications_recipient_created
