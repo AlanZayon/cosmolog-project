@@ -1,5 +1,19 @@
 use crate::error::AppError;
 
+/// v1 wave whose published Lore Entries are Feed Items (`lore_entry`).
+/// Keep in lockstep with the `kind IN (...)` list in `get_feed`.
+pub const FEEDABLE_LORE_KINDS: &[&str] = &[
+    "character",
+    "side_tale",
+    "drama_synopsis",
+    "episode",
+    "event",
+    "creature",
+    "place",
+    "vehicle",
+    "faction",
+];
+
 pub const LORE_KINDS: &[&str] = &[
     "episode",
     "era",
