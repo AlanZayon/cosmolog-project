@@ -78,8 +78,11 @@ Related plan: hybrid architecture — keep `Universe → Arc → Story` for narr
 ## Out of scope (backlog)
 
 - Multi-author collaboration on Codex (explicitly deferred; ownership remains universe `owner_id` only)
-- Feed ranking changes
 - PDF binary export (Markdown export is v1)
+
+## Feed participation (decision)
+
+Published **Lore Entries** of **Feedable Lore Kinds** are first-class feed citizens (`lore_entry`). See [ADR 0001](../adr/0001-feedable-lore-entries.md) and root `GLOSSARY.md`. Maps, timeline, gallery, and non-wave kinds remain Codex-only.
 
 ## Implementation status
 
