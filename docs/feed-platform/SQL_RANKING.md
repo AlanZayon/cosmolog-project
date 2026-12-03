@@ -28,17 +28,23 @@ Second pass over the candidate pool:
 - universe_penalty * min(row_number_by_universe - 1, 3)
 ```
 
+### Lore entries
+
+`lore_entry` uses the story formula with tier offset 0. Author is the universe owner. Follow, own, seen, and jitter apply the same way. Engagement terms are 0 until lore likes and comments exist. Eligible only when `publish_state = published`, `deleted_at` is null, and `kind` is in the v1 Feedable Lore Kind wave: `character`, `side_tale`, `drama_synopsis`, `episode`, `event`, `creature`, `place`, `vehicle`, `faction`.
+
 ### Arcs / universes
 
 | Type | Tier offset | Eligibility |
 |------|-------------|-------------|
 | `story` | 0 | all |
+| `lore_entry` | 0 | published feedable kind, not soft-deleted |
 | `arc` | `tier_arc` (−0.30) | ≥2 stories and latest story ≤60 days |
 | `universe` | `tier_universe` (−0.45) | ≥1 story; **not** followed and **not** owned by viewer |
 
 Shaping in the plpgsql loop (after scoring):
 
-- max 2 consecutive non-story items
+- `story` and `lore_entry` are primary content (first slots, and they reset the consecutive-discovery run)
+- max 2 consecutive arc/universe items
 - no arc/universe cards in the first 2 slots
 - arc cap ≈ `max(2, limit/6)`, universe cap ≈ `max(1, limit/8)`
 
@@ -100,6 +106,7 @@ WHERE key = 'weights.sql_feed';
 |-------|----------|
 | Table + indexes + default weights | `apps/api/migrations/20260803192839_feed_deliveries_and_ranking_indexes.sql` |
 | `get_feed` v2 | `apps/api/migrations/20260803192840_get_feed_v2_ranking.sql` |
+| `lore_entry` candidates | `apps/api/migrations/20261203204500_feed_lore_entry_candidates.sql` |
 | Delivery log + prune | `apps/api/src/feed/sql_gateway.rs` |
 | Tests | `apps/api/tests/api_feed_ranking.rs` |
 

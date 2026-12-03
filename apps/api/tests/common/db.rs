@@ -95,6 +95,12 @@ async fn apply_feed_function(pool: &PgPool) {
         .execute(pool)
         .await
         .expect("apply get_feed function");
+
+    let lore_sql = include_str!("../../migrations/20261203204500_feed_lore_entry_candidates.sql");
+    sqlx::raw_sql(lore_sql)
+        .execute(pool)
+        .await
+        .expect("apply lore_entry feed candidates");
 }
 
 /// ALTERs for databases created before newer columns/tables (CREATE IF NOT EXISTS skips existing tables).
@@ -138,7 +144,7 @@ async fn apply_schema_patches(pool: &PgPool) {
            ON CONFLICT (key) DO NOTHING"#,
         r#"CREATE TABLE IF NOT EXISTS public.feed_deliveries (
             user_id UUID NOT NULL,
-            item_type TEXT NOT NULL CHECK (item_type IN ('story', 'arc', 'universe')),
+            item_type TEXT NOT NULL CHECK (item_type IN ('story', 'arc', 'universe', 'lore_entry')),
             item_id UUID NOT NULL,
             delivery_count INTEGER NOT NULL DEFAULT 1,
             first_delivered_at TIMESTAMPTZ NOT NULL DEFAULT now(),
