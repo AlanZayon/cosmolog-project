@@ -12,6 +12,7 @@ use crate::domain::codex::{
     GalleryCollection, LoreAppearance, LoreBlock, LoreBlockInput, LoreEntry, LoreRelation, MapPin,
     MapPinInput, MapRow, TimelineEvent,
 };
+use crate::domain::notifications;
 use crate::domain::universes;
 use crate::domain::url_validation;
 use crate::domain::{arcs, chapters, stories};
@@ -35,6 +36,30 @@ async fn universe_owner_id(pool: &sqlx::PgPool, universe_id: Uuid) -> Result<Uui
 
 fn entry_visible(entry: &LoreEntry, viewer_id: Option<Uuid>, owner_id: Uuid) -> bool {
     entry.publish_state == "published" || viewer_id == Some(owner_id)
+}
+
+async fn fanout_if_newly_published_feedable(
+    state: &AppState,
+    owner_id: Uuid,
+    before: Option<&LoreEntry>,
+    after: &LoreEntry,
+) -> Result<(), AppError> {
+    let was_feedable =
+        before.is_some_and(|entry| kinds::is_published_feedable(&entry.kind, &entry.publish_state));
+    let is_feedable = kinds::is_published_feedable(&after.kind, &after.publish_state);
+    if was_feedable || !is_feedable || after.deleted_at.is_some() {
+        return Ok(());
+    }
+    notifications::fanout_new_lore_entry(
+        &state.pool,
+        &state.notification_events,
+        owner_id,
+        after.universe_id,
+        after.id,
+    )
+    .await
+    .map_err(AppError::from_db)?;
+    Ok(())
 }
 
 async fn ensure_entry_in_universe(
@@ -221,6 +246,7 @@ pub async fn create_entry(
     )
     .await
     .map_err(AppError::from_db)?;
+    fanout_if_newly_published_feedable(&state, user.user_id, None, &row).await?;
     Ok(Json(row))
 }
 
@@ -323,6 +349,7 @@ pub async fn patch_entry(
     )
     .await
     .map_err(AppError::from_db)?;
+    fanout_if_newly_published_feedable(&state, user.user_id, Some(&existing), &updated).await?;
     Ok(Json(updated))
 }
 

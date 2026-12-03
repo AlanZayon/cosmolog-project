@@ -54,6 +54,7 @@ pub async fn ensure_schema(pool: &PgPool) {
     apply_feed_function(pool).await;
     apply_codex_schema(pool).await;
     apply_lore_entry_likes(pool).await;
+    apply_lore_aviso_schema(pool).await;
 }
 
 async fn apply_lore_entry_likes(pool: &PgPool) {
@@ -62,6 +63,16 @@ async fn apply_lore_entry_likes(pool: &PgPool) {
         .execute(pool)
         .await
         .expect("apply lore entry likes");
+}
+
+/// Avisos for published feedable lore. Applied after `lore_entries` exists so the FK can land
+/// on databases created before this column (CREATE TABLE IF NOT EXISTS does not alter).
+async fn apply_lore_aviso_schema(pool: &PgPool) {
+    let sql = include_str!("../../migrations/20261203221000_notifications_lore_entry_avisos.sql");
+    sqlx::raw_sql(sql)
+        .execute(pool)
+        .await
+        .expect("apply lore entry aviso schema");
 }
 
 async fn apply_codex_schema(pool: &PgPool) {

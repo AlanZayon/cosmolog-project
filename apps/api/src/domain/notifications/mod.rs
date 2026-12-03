@@ -3,7 +3,7 @@ mod model;
 mod realtime;
 mod repository;
 
-pub use fanout::fanout_new_story;
+pub use fanout::{fanout_new_lore_entry, fanout_new_story};
 pub use model::{
     ConsumeNotificationResponse, MarkAllNotificationsReadResponse, NotificationListResponse,
     SubscriptionListResponse, SubscriptionStatus, UnreadCountResponse,
