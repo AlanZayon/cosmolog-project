@@ -89,6 +89,17 @@ async fn like_story(pool: &PgPool, user_id: Uuid, story_id: Uuid) {
         .expect("like story");
 }
 
+async fn like_lore_entry(pool: &PgPool, user_id: Uuid, entry_id: Uuid) {
+    sqlx::query(
+        "INSERT INTO lore_entry_likes (user_id, entry_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+    )
+    .bind(user_id)
+    .bind(entry_id)
+    .execute(pool)
+    .await
+    .expect("like lore entry");
+}
+
 async fn seed_delivery(pool: &PgPool, user_id: Uuid, item_type: &str, item_id: Uuid, count: i32) {
     sqlx::query(
         r#"
@@ -880,5 +891,58 @@ async fn authenticated_feed_records_lore_entry_delivery() {
     assert_eq!(
         count.0, 1,
         "served lore_entry should be logged in feed_deliveries"
+    );
+}
+
+#[tokio::test]
+async fn lore_entry_likes_beat_small_age_gap() {
+    let Some(app) = setup_app().await else { return };
+    let viewer = seed_user(&app.pool, "rank_lore_eng_viewer").await;
+    let author = seed_user(&app.pool, "rank_lore_eng_author").await;
+    let likers: Vec<_> = {
+        let mut v = Vec::new();
+        for i in 0..12 {
+            v.push(seed_user(&app.pool, &format!("rank_lore_eng_liker_{i}")).await);
+        }
+        v
+    };
+
+    let universe = seed_universe(&app.pool, author.user_id, "Lore Eng U").await;
+    let popular = seed_lore_entry(
+        &app.pool,
+        universe.id,
+        "character",
+        "popular-mira",
+        "Popular Mira",
+        "published",
+        false,
+    )
+    .await;
+    let fresh = seed_lore_entry(
+        &app.pool,
+        universe.id,
+        "place",
+        "quiet-dock",
+        "Quiet Dock",
+        "published",
+        false,
+    )
+    .await;
+
+    // Popular is 4h older; lore likes should still win, same gap stories use.
+    set_lore_age(&app.pool, popular, 5.0).await;
+    set_lore_age(&app.pool, fresh, 1.0).await;
+    for liker in &likers {
+        like_lore_entry(&app.pool, liker.user_id, popular).await;
+    }
+
+    let items = call_get_feed(&app.pool, 20, Some(viewer.user_id)).await;
+    let ids = lore_ids(&items);
+    let pos_popular = ids.iter().position(|id| *id == popular);
+    let pos_fresh = ids.iter().position(|id| *id == fresh);
+    assert!(pos_popular.is_some() && pos_fresh.is_some());
+    assert!(
+        pos_popular.unwrap() < pos_fresh.unwrap(),
+        "liked lore_entry should beat a slightly fresher quiet lore_entry"
     );
 }
