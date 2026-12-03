@@ -11,8 +11,8 @@ use crate::config::Config;
 use crate::domain::limits::MAX_UPLOAD_BYTES;
 use crate::middleware::{rate_limit, request_context, security_headers};
 use crate::routes::{
-    activity_notifications, arcs, auth, codex, db, feed, health, library, notifications, profiles,
-    storage, stories, story_content, universes,
+    activity_notifications, arcs, auth, codex, db, feed, health, library, lore_entry_likes,
+    notifications, profiles, storage, stories, story_content, universes,
 };
 use crate::state::AppState;
 
@@ -228,6 +228,10 @@ pub fn router(state: AppState, config: &Config) -> Router {
             get(codex::get_entry)
                 .patch(codex::patch_entry)
                 .delete(codex::delete_entry),
+        )
+        .route(
+            "/codex/entries/{id}/like",
+            get(lore_entry_likes::like_status).post(lore_entry_likes::toggle_like),
         )
         .route(
             "/codex/entries/{id}/blocks",

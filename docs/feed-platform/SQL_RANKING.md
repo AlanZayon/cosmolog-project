@@ -30,7 +30,7 @@ Second pass over the candidate pool:
 
 ### Lore entries
 
-`lore_entry` uses the story formula with tier offset 0. Author is the universe owner. Follow, own, seen, and jitter apply the same way. Engagement terms are 0 until lore likes and comments exist. Eligible only when `publish_state = published`, `deleted_at` is null, and `kind` is in the v1 Feedable Lore Kind wave: `character`, `side_tale`, `drama_synopsis`, `episode`, `event`, `creature`, `place`, `vehicle`, `faction`.
+`lore_entry` uses the story formula with tier offset 0. Author is the universe owner. Follow, own, seen, and jitter apply the same way. Engagement uses Lore Entry likes (`lore_entries.likes_count` and likes in the last 72 hours). Comment terms stay 0 until lore comments exist. Eligible only when `publish_state = published`, `deleted_at` is null, and `kind` is in the v1 Feedable Lore Kind wave: `character`, `side_tale`, `drama_synopsis`, `episode`, `event`, `creature`, `place`, `vehicle`, `faction`.
 
 ### Arcs / universes
 
@@ -107,6 +107,7 @@ WHERE key = 'weights.sql_feed';
 | Table + indexes + default weights | `apps/api/migrations/20260803192839_feed_deliveries_and_ranking_indexes.sql` |
 | `get_feed` v2 | `apps/api/migrations/20260803192840_get_feed_v2_ranking.sql` |
 | `lore_entry` candidates | `apps/api/migrations/20261203204500_feed_lore_entry_candidates.sql` |
+| Lore Entry likes in engagement | `apps/api/migrations/20261203213000_lore_entry_likes.sql` |
 | Delivery log + prune | `apps/api/src/feed/sql_gateway.rs` |
 | Tests | `apps/api/tests/api_feed_ranking.rs` |
 
