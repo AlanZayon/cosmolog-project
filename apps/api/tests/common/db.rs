@@ -53,6 +53,15 @@ pub async fn ensure_schema(pool: &PgPool) {
     apply_schema_patches(pool).await;
     apply_feed_function(pool).await;
     apply_codex_schema(pool).await;
+    apply_lore_entry_likes(pool).await;
+}
+
+async fn apply_lore_entry_likes(pool: &PgPool) {
+    let sql = include_str!("../../migrations/20261203213000_lore_entry_likes.sql");
+    sqlx::raw_sql(sql)
+        .execute(pool)
+        .await
+        .expect("apply lore entry likes");
 }
 
 async fn apply_codex_schema(pool: &PgPool) {
